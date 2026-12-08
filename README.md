@@ -88,7 +88,8 @@ The frontend runs on `http://localhost:5173`.
 
 ## Task 3: Richardson Maturity Model Assessment
 
-*Pending Task 3 implementation.*
+**Level Reached: Level 2 (Resources + HTTP Verbs)**  
+Our API uses distinct resource-oriented URIs (`/api/v1/hubs`, `/api/v1/parcels/my`, `/api/v1/parcels/:id/cancel`) paired with standard HTTP methods (`GET`, `POST`, `PATCH`) and semantically accurate HTTP status codes (`200`, `201`, `400`, `401`, `403`, `404`, `409`, `500`). It does not yet embed HATEOAS hypermedia links in responses, which is why it sits at Level 2 rather than Level 3.
 
 ---
 

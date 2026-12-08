@@ -20,7 +20,7 @@ export default function MyParcelsPage() {
   const [statusFilter, setStatusFilter] = useState('All');
   const [searchQuery, setSearchQuery] = useState('');
 
-  const { token, logout } = useAuth();
+  const { token, customer, logout } = useAuth();
   const navigate = useNavigate();
 
   const fetchParcels = useCallback(async () => {
@@ -78,19 +78,21 @@ export default function MyParcelsPage() {
     return matchesStatus && matchesSearch;
   });
 
-  const activeCount = parcels.filter((p) =>
-    ['booked', 'in-transit', 'out-for-delivery'].includes(p.status)
+  const bookedCount = parcels.filter((p) => p.status === 'booked').length;
+  const activeTransitCount = parcels.filter((p) =>
+    ['in-transit', 'out-for-delivery'].includes(p.status)
   ).length;
   const deliveredCount = parcels.filter((p) => p.status === 'delivered').length;
-  const cancelledCount = parcels.filter((p) => p.status === 'cancelled').length;
 
   return (
     <div className="container">
       <div className="page-header">
         <div>
-          <h1 className="page-title">My Parcels</h1>
+          <h1 className="page-title">
+            {customer?.name ? `${customer.name}'s Parcels` : 'My Parcels'}
+          </h1>
           <p className="page-subtitle">
-            Track your shipments, filter by delivery stage, or cancel booked parcels.
+            Monitor live shipment progress, filter by status, or cancel booked parcels.
           </p>
         </div>
         <div style={{ display: 'flex', gap: '0.65rem' }}>
@@ -105,22 +107,41 @@ export default function MyParcelsPage() {
 
       {!loading && !error && (
         <div className="stats-row">
-          <div className="stat-card">
+          <button
+            type="button"
+            className="stat-card"
+            onClick={() => setStatusFilter('All')}
+          >
             <div className="stat-label">Total Shipments</div>
             <div className="stat-value">{parcels.length}</div>
-          </div>
-          <div className="stat-card" style={{ borderLeftColor: '#ea580c' }}>
-            <div className="stat-label">Active</div>
-            <div className="stat-value">{activeCount}</div>
-          </div>
-          <div className="stat-card" style={{ borderLeftColor: '#16a34a' }}>
+          </button>
+          <button
+            type="button"
+            className="stat-card"
+            style={{ borderLeftColor: '#2563eb' }}
+            onClick={() => setStatusFilter('booked')}
+          >
+            <div className="stat-label">Booked</div>
+            <div className="stat-value">{bookedCount}</div>
+          </button>
+          <button
+            type="button"
+            className="stat-card"
+            style={{ borderLeftColor: '#ea580c' }}
+            onClick={() => setStatusFilter('in-transit')}
+          >
+            <div className="stat-label">In Transit / Out</div>
+            <div className="stat-value">{activeTransitCount}</div>
+          </button>
+          <button
+            type="button"
+            className="stat-card"
+            style={{ borderLeftColor: '#16a34a' }}
+            onClick={() => setStatusFilter('delivered')}
+          >
             <div className="stat-label">Delivered</div>
             <div className="stat-value">{deliveredCount}</div>
-          </div>
-          <div className="stat-card" style={{ borderLeftColor: '#64748b' }}>
-            <div className="stat-label">Cancelled</div>
-            <div className="stat-value">{cancelledCount}</div>
-          </div>
+          </button>
         </div>
       )}
 
@@ -128,7 +149,7 @@ export default function MyParcelsPage() {
         <div style={{ fontWeight: 600, color: '#334155' }}>
           Showing {filteredParcels.length} of {parcels.length} parcels
         </div>
-        <div className="filter-controls" style={{ flexWrap: 'wrap' }}>
+        <div className="filter-controls">
           <input
             type="text"
             className="search-input"

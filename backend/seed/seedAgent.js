@@ -7,26 +7,46 @@ async function seedAgent() {
   const uri = process.env.MONGO_URI;
   await mongoose.connect(uri);
 
-  const email = 'agent@swiftparcel.in';
-  const hashedPassword = await bcrypt.hash('Agent@123', 10);
+  // Remove old placeholder agent if present
+  await Customer.deleteOne({ email: 'agent@swiftparcel.in' });
+
+  const agentEmail = 'utsavpatel788190@gmail.com';
+  const hashedAgentPassword = await bcrypt.hash('Utsav123', 10);
 
   const agent = await Customer.findOneAndUpdate(
-    { email },
+    { email: agentEmail },
     {
-      name: 'SwiftParcel Agent',
-      email,
-      password: hashedPassword,
+      name: 'Utsav Patel (Agent)',
+      email: agentEmail,
+      password: hashedAgentPassword,
       phone: '9876500001',
       role: 'agent',
     },
-    { upsert: true, new: true, setDefaultsOnInsert: true }
+    { upsert: true, returnDocument: 'after', setDefaultsOnInsert: true }
+  );
+
+  // Also ensure a clean demo customer account exists for customer testing
+  const customerEmail = 'customer@swiftparcel.in';
+  const hashedCustomerPassword = await bcrypt.hash('Utsav123', 10);
+
+  const customer = await Customer.findOneAndUpdate(
+    { email: customerEmail },
+    {
+      name: 'Demo Customer',
+      email: customerEmail,
+      password: hashedCustomerPassword,
+      phone: '9876543210',
+      role: 'customer',
+    },
+    { upsert: true, returnDocument: 'after', setDefaultsOnInsert: true }
   );
 
   console.log(`Agent ready: ${agent.email} (role: ${agent.role})`);
+  console.log(`Customer ready: ${customer.email} (role: ${customer.role})`);
   await mongoose.disconnect();
 }
 
 seedAgent().catch((err) => {
-  console.error('Seed agent error:', err.message);
+  console.error('Seed error:', err.message);
   process.exit(1);
 });

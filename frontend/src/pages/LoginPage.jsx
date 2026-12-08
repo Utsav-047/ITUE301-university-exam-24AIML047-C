@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
+import { apiRequest } from '../api/client';
 
 export default function LoginPage() {
   const [isRegister, setIsRegister] = useState(false);
@@ -9,25 +10,44 @@ export default function LoginPage() {
   const [password, setPassword] = useState('');
   const [phone, setPhone] = useState('');
   const [error, setError] = useState('');
+  const [submitting, setSubmitting] = useState(false);
 
   const { login } = useAuth();
   const navigate = useNavigate();
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
     setError('');
+    setSubmitting(true);
 
-    if (!email.trim() || !password.trim()) {
-      setError('Email and password are required.');
-      return;
+    try {
+      const endpoint = isRegister ? '/auth/register' : '/auth/login';
+      const payload = isRegister
+        ? { name, email, password, phone }
+        : { email, password };
+
+      const data = await apiRequest(endpoint, {
+        method: 'POST',
+        body: payload,
+      });
+
+      const user = data.customer || data.user;
+      login({
+        customer: user,
+        token: data.token,
+        role: user?.role || 'customer',
+      });
+
+      if (user?.role === 'agent') {
+        navigate('/agent');
+      } else {
+        navigate('/my-parcels');
+      }
+    } catch (err) {
+      setError(err.message || 'Authentication failed.');
+    } finally {
+      setSubmitting(false);
     }
-
-    login({
-      customer: { name: name || email.split('@')[0], email, role: 'customer' },
-      token: 'demo-token',
-      role: 'customer',
-    });
-    navigate('/my-parcels');
   };
 
   return (
@@ -83,8 +103,13 @@ export default function LoginPage() {
               required
             />
           </div>
-          <button type="submit" className="btn btn-primary" style={{ width: '100%' }}>
-            {isRegister ? 'Register' : 'Login'}
+          <button
+            type="submit"
+            className="btn btn-primary"
+            style={{ width: '100%' }}
+            disabled={submitting}
+          >
+            {submitting ? 'Please wait...' : isRegister ? 'Register' : 'Login'}
           </button>
         </form>
         <button

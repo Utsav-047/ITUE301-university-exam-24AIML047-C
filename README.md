@@ -79,8 +79,10 @@ The frontend runs on `http://localhost:5173`.
 
 | Build Configuration | Main JS Bundle Size | AgentPanel Chunk Size |
 |---|---|---|
-| Before `React.lazy` (eager import) | *Pending Task 2 measurement* | N/A (bundled in main) |
-| After `React.lazy` + `Suspense` | *Pending Task 2 measurement* | *Pending Task 2 measurement* |
+| Before `React.lazy` (eager import) | `266.11 kB` (gzip: `84.25 kB`) | N/A (bundled in main) |
+| After `React.lazy` + `Suspense` | `270.11 kB` (gzip: `85.62 kB`) | `0.56 kB` (gzip: `0.36 kB`) |
+
+*Note: Adding `React.lazy(() => import('./pages/AgentPanel'))` with `<Suspense>` splits `AgentPanel` into its own separate chunk (`AgentPanel-*.js`), which is downloaded on demand only when `/agent` is visited.*
 
 ---
 

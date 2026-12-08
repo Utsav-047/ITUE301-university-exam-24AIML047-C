@@ -1,5 +1,5 @@
-import { useEffect, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useCallback, useEffect, useState } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
 import { apiRequest } from '../api/client';
 import { useAuth } from '../context/AuthContext';
 import ParcelCard from '../components/ParcelCard';
@@ -18,42 +18,32 @@ export default function MyParcelsPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [statusFilter, setStatusFilter] = useState('All');
+  const [searchQuery, setSearchQuery] = useState('');
 
   const { token, logout } = useAuth();
   const navigate = useNavigate();
 
-  useEffect(() => {
-    let active = true;
-
-    async function fetchParcels() {
-      setLoading(true);
-      setError('');
-      try {
-        const data = await apiRequest('/parcels/my', { token });
-        if (active) {
-          setParcels(data.parcels || data.data || []);
-        }
-      } catch (err) {
-        if (err.status === 401) {
-          logout();
-          navigate('/');
-          return;
-        }
-        if (active) {
-          setError('Unable to load your parcels. Please try again.');
-        }
-      } finally {
-        if (active) {
-          setLoading(false);
-        }
+  const fetchParcels = useCallback(async () => {
+    setLoading(true);
+    setError('');
+    try {
+      const data = await apiRequest('/parcels/my', { token });
+      setParcels(data.parcels || data.data || []);
+    } catch (err) {
+      if (err.status === 401) {
+        logout();
+        navigate('/');
+        return;
       }
+      setError('Unable to load your parcels. Please try again.');
+    } finally {
+      setLoading(false);
     }
-
-    fetchParcels();
-    return () => {
-      active = false;
-    };
   }, [token, logout, navigate]);
+
+  useEffect(() => {
+    fetchParcels();
+  }, [fetchParcels]);
 
   const handleCancel = async (trackingId) => {
     const target = parcels.find((p) => p.trackingId === trackingId);
@@ -78,19 +68,76 @@ export default function MyParcelsPage() {
     }
   };
 
-  const filteredParcels =
-    statusFilter === 'All'
-      ? parcels
-      : parcels.filter((p) => p.status === statusFilter);
+  const filteredParcels = parcels.filter((p) => {
+    const matchesStatus = statusFilter === 'All' || p.status === statusFilter;
+    const query = searchQuery.trim().toLowerCase();
+    const matchesSearch =
+      !query ||
+      p.trackingId?.toLowerCase().includes(query) ||
+      p.destinationCity?.toLowerCase().includes(query);
+    return matchesStatus && matchesSearch;
+  });
+
+  const activeCount = parcels.filter((p) =>
+    ['booked', 'in-transit', 'out-for-delivery'].includes(p.status)
+  ).length;
+  const deliveredCount = parcels.filter((p) => p.status === 'delivered').length;
+  const cancelledCount = parcels.filter((p) => p.status === 'cancelled').length;
 
   return (
     <div className="container">
-      <div className="filter-bar">
-        <h1 style={{ marginBottom: 0 }}>My Parcels</h1>
+      <div className="page-header">
         <div>
-          <label htmlFor="statusFilter" style={{ marginRight: '0.5rem', fontWeight: 600 }}>
-            Filter by status:
-          </label>
+          <h1 className="page-title">My Parcels</h1>
+          <p className="page-subtitle">
+            Track your shipments, filter by delivery stage, or cancel booked parcels.
+          </p>
+        </div>
+        <div style={{ display: 'flex', gap: '0.65rem' }}>
+          <button type="button" className="btn btn-secondary" onClick={fetchParcels}>
+            Refresh
+          </button>
+          <Link to="/book" className="btn btn-primary">
+            + Book New Parcel
+          </Link>
+        </div>
+      </div>
+
+      {!loading && !error && (
+        <div className="stats-row">
+          <div className="stat-card">
+            <div className="stat-label">Total Shipments</div>
+            <div className="stat-value">{parcels.length}</div>
+          </div>
+          <div className="stat-card" style={{ borderLeftColor: '#ea580c' }}>
+            <div className="stat-label">Active</div>
+            <div className="stat-value">{activeCount}</div>
+          </div>
+          <div className="stat-card" style={{ borderLeftColor: '#16a34a' }}>
+            <div className="stat-label">Delivered</div>
+            <div className="stat-value">{deliveredCount}</div>
+          </div>
+          <div className="stat-card" style={{ borderLeftColor: '#64748b' }}>
+            <div className="stat-label">Cancelled</div>
+            <div className="stat-value">{cancelledCount}</div>
+          </div>
+        </div>
+      )}
+
+      <div className="filter-panel">
+        <div style={{ fontWeight: 600, color: '#334155' }}>
+          Showing {filteredParcels.length} of {parcels.length} parcels
+        </div>
+        <div className="filter-controls" style={{ flexWrap: 'wrap' }}>
+          <input
+            type="text"
+            className="search-input"
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            placeholder="Search tracking ID or city..."
+            aria-label="Search parcels"
+          />
+          <label htmlFor="statusFilter">Status:</label>
           <select
             id="statusFilter"
             value={statusFilter}
@@ -105,11 +152,13 @@ export default function MyParcelsPage() {
         </div>
       </div>
 
-      {loading && <p>Loading your parcels…</p>}
+      {loading && <div className="loading-banner">Loading your parcels…</div>}
       {error && <div className="alert-error">{error}</div>}
 
       {!loading && !error && filteredParcels.length === 0 && (
-        <p style={{ color: '#64748b' }}>No parcels found for the selected filter.</p>
+        <div className="card" style={{ textAlign: 'center', color: '#475569' }}>
+          No parcels found for the selected filter.
+        </div>
       )}
 
       {!loading && !error && filteredParcels.length > 0 && (

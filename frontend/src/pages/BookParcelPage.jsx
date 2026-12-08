@@ -1,7 +1,9 @@
 import { useEffect, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { apiRequest } from '../api/client';
 import { useAuth } from '../context/AuthContext';
+
+const POPULAR_CITIES = ['Ahmedabad', 'Vadodara', 'Surat', 'Rajkot', 'Gandhinagar'];
 
 export default function BookParcelPage() {
   const [hubs, setHubs] = useState([]);
@@ -87,14 +89,23 @@ export default function BookParcelPage() {
 
   return (
     <div className="container">
-      <div className="card" style={{ maxWidth: '540px', margin: '0 auto' }}>
+      <div className="card" style={{ maxWidth: '600px', margin: '0 auto' }}>
         <h1>Book a Parcel</h1>
+        <p className="card-subtitle">
+          Select an operational origin hub and enter shipment details for instant pricing.
+        </p>
+
         {error && <div className="alert-error">{error}</div>}
         {bookedTrackingId && (
           <div className="alert-success">
-            Parcel booked successfully! Tracking ID: <strong>{bookedTrackingId}</strong>
+            Parcel booked successfully! Tracking ID: <strong>{bookedTrackingId}</strong>{' '}
+            —{' '}
+            <Link to="/my-parcels" style={{ color: '#166534', fontWeight: 700 }}>
+              View My Parcels →
+            </Link>
           </div>
         )}
+
         <form onSubmit={handleSubmit}>
           <div className="form-group">
             <label htmlFor="originHub">Origin Hub</label>
@@ -110,7 +121,7 @@ export default function BookParcelPage() {
               ) : (
                 hubs.map((hub) => (
                   <option key={hub._id} value={hub._id}>
-                    {hub.name} ({hub.city}) {hub.isOperational ? '' : '[Closed]'}
+                    {hub.name} ({hub.city}) {hub.isOperational ? '' : '[Currently Closed]'}
                   </option>
                 ))
               )}
@@ -127,10 +138,22 @@ export default function BookParcelPage() {
               placeholder="e.g. Ahmedabad"
               required
             />
+            <div className="city-chips">
+              {POPULAR_CITIES.map((city) => (
+                <button
+                  key={city}
+                  type="button"
+                  className={`chip-btn ${destinationCity === city ? 'selected' : ''}`}
+                  onClick={() => setDestinationCity(city)}
+                >
+                  {city}
+                </button>
+              ))}
+            </div>
           </div>
 
           <div className="form-group">
-            <label htmlFor="weightKg">Weight (kg)</label>
+            <label htmlFor="weightKg">Weight (kg) — {parsedWeight} kg</label>
             <input
               id="weightKg"
               type="number"
@@ -141,21 +164,56 @@ export default function BookParcelPage() {
               onChange={(e) => setWeightKg(e.target.value)}
               required
             />
+            <input
+              type="range"
+              className="weight-slider"
+              min="0.5"
+              max="30"
+              step="0.5"
+              value={Math.min(30, Math.max(0.5, parsedWeight || 0.5))}
+              onChange={(e) => setWeightKg(e.target.value)}
+              aria-label="Weight slider"
+            />
           </div>
 
           <div className="form-group">
             <label htmlFor="serviceType">Service Type</label>
+            <div className="service-cards" style={{ marginBottom: '0.6rem' }}>
+              <button
+                type="button"
+                className={`service-option ${serviceType === 'standard' ? 'active' : ''}`}
+                onClick={() => setServiceType('standard')}
+              >
+                <div className="service-option-title">Standard Delivery</div>
+                <div className="service-option-desc">2–3 business days · Base rate</div>
+              </button>
+              <button
+                type="button"
+                className={`service-option ${serviceType === 'express' ? 'active' : ''}`}
+                onClick={() => setServiceType('express')}
+              >
+                <div className="service-option-title">Express Priority</div>
+                <div className="service-option-desc">Next-day dispatch · 1.5× rate</div>
+              </button>
+            </div>
             <select
               id="serviceType"
               value={serviceType}
               onChange={(e) => setServiceType(e.target.value)}
             >
               <option value="standard">Standard</option>
-              <option value="express">Express (1.5x)</option>
+              <option value="express">Express (1.5×)</option>
             </select>
           </div>
 
-          <div className="estimate-box">Estimated charge: ₹{estimatedCharge}</div>
+          <div className="estimate-box">
+            <span>Estimated charge:</span>
+            <span className="estimate-amount">₹{estimatedCharge}</span>
+            <span className="estimate-hint">
+              Formula: ₹50 base + ₹20 × {parsedWeight} kg
+              {serviceType === 'express' ? ' × 1.5 (Express)' : ''}
+            </span>
+          </div>
 
           <button
             type="submit"
@@ -163,7 +221,7 @@ export default function BookParcelPage() {
             style={{ width: '100%' }}
             disabled={submitting || loadingHubs}
           >
-            {submitting ? 'Booking...' : 'Book Parcel'}
+            {submitting ? 'Booking Parcel...' : 'Confirm & Book Parcel'}
           </button>
         </form>
       </div>

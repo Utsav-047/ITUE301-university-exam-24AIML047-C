@@ -3,7 +3,7 @@
 **Course:** ITUE301 · Open-Book Practical Examination · CSPIT, CHARUSAT  
 **Set:** SET A  
 **Student Roll No:** 24AIML047 (Batch C)  
-**Repository:** `itue301-exam-24aiml047-C`
+**Repository:** `ITUE301-university-exam-24AIML047-C`
 
 ---
 
@@ -80,7 +80,7 @@ The frontend runs on `http://localhost:5173`.
 | Build Configuration | Main JS Bundle Size | AgentPanel Chunk Size |
 |---|---|---|
 | Before `React.lazy` (eager import) | `266.11 kB` (gzip: `84.25 kB`) | N/A (bundled in main) |
-| After `React.lazy` + `Suspense` | `270.11 kB` (gzip: `85.62 kB`) | `0.56 kB` (gzip: `0.36 kB`) |
+| After `React.lazy` + `Suspense` | `281.11 kB` (gzip: `88.28 kB`) | `4.20 kB` (gzip: `1.46 kB`) |
 
 *Note: Adding `React.lazy(() => import('./pages/AgentPanel'))` with `<Suspense>` splits `AgentPanel` into its own separate chunk (`AgentPanel-*.js`), which is downloaded on demand only when `/agent` is visited.*
 
@@ -99,12 +99,12 @@ Our API uses distinct resource-oriented URIs (`/api/v1/hubs`, `/api/v1/parcels/m
 
 | Request # | `X-Cache: MISS` (ms) | `X-Cache: HIT` (ms) |
 |---|---|---|
-| 1 | 23.20 | 3.01 |
-| 2 | 74.51 | 3.04 |
-| 3 | 19.00 | 2.39 |
-| **Average** | **38.90** | **2.81** |
+| 1 | 154.74 | 4.69 |
+| 2 | 44.14 | 1.95 |
+| 3 | 54.21 | 1.58 |
+| **Average** | **84.36** | **2.74** |
 
-*Interpretation:* Cache hits are ~13.8x faster than cache misses because `node-cache` serves the serialized hub list directly from RAM, avoiding a round-trip query to MongoDB.
+*Interpretation:* Cache hits are ~30.8× faster than cache misses because `node-cache` serves the hub list directly from server RAM, eliminating the network round-trip and query execution on MongoDB Atlas.
 
 ### Multi-Instance Scaling Analysis
 

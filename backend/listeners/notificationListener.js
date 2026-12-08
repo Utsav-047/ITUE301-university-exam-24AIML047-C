@@ -17,3 +17,13 @@ parcelEvents.on('parcel-booked', async ({ trackingId, destinationCity, customerE
     console.error(`[NOTIFY] error | ${new Date().toISOString()} | ${err.message}`);
   }
 });
+
+parcelEvents.on('password-reset-otp', ({ email, otp }) => {
+  try {
+    console.log(
+      `[OTP] dispatched | ${new Date().toISOString()} | Reset OTP for ${email}: ${otp}`
+    );
+  } catch (err) {
+    console.error(`[OTP] error | ${new Date().toISOString()} | ${err.message}`);
+  }
+});

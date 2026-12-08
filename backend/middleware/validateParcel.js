@@ -1,7 +1,7 @@
 const ALLOWED_SERVICE_TYPES = ['standard', 'express'];
 
 function validateParcel(req, res, next) {
-  const { destinationCity, weightKg, serviceType } = req.body;
+  const { destinationCity, weightKg, serviceType } = req.body || {};
 
   if (typeof destinationCity !== 'string' || destinationCity.trim().length === 0) {
     return res.status(400).json({

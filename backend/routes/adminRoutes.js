@@ -68,7 +68,7 @@ router.get('/users', async (req, res, next) => {
 // PATCH /api/v1/admin/users/:id/role - Change user role (customer | agent | admin)
 router.patch('/users/:id/role', async (req, res, next) => {
   try {
-    const { role } = req.body;
+    const { role } = req.body || {};
     const allowedRoles = ['customer', 'agent', 'admin'];
 
     if (!allowedRoles.includes(role)) {
@@ -110,7 +110,7 @@ router.patch('/users/:id/role', async (req, res, next) => {
 // POST /api/v1/admin/hubs - Add a new regional hub and invalidate hubs cache
 router.post('/hubs', async (req, res, next) => {
   try {
-    const { name, city, pincode, isOperational = true } = req.body;
+    const { name, city, pincode, isOperational = true } = req.body || {};
     const hub = await Hub.create({ name, city, pincode, isOperational });
     cache.del(HUBS_CACHE_KEY);
 

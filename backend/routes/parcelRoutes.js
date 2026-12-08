@@ -19,7 +19,7 @@ function computeCharge(weightKg, serviceType) {
 // POST /api/v1/parcels (Customer)
 router.post('/', authGuard, authorize('customer'), validateParcel, async (req, res, next) => {
   try {
-    const { originHubId, destinationCity, weightKg, serviceType = 'standard' } = req.body;
+    const { originHubId, destinationCity, weightKg, serviceType = 'standard' } = req.body || {};
 
     if (!originHubId) {
       return res.status(400).json({
@@ -139,7 +139,7 @@ router.patch('/:id/cancel', authGuard, async (req, res, next) => {
 // PATCH /api/v1/parcels/:id/status (Agent)
 router.patch('/:id/status', authGuard, authorize('agent'), async (req, res, next) => {
   try {
-    const { status } = req.body;
+    const { status } = req.body || {};
     const parcel = await Parcel.findById(req.params.id);
     if (!parcel) {
       return res.status(404).json({

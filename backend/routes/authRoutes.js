@@ -22,7 +22,7 @@ function hashOtp(otp) {
 // POST /api/v1/auth/register
 router.post('/register', async (req, res, next) => {
   try {
-    const { name, email, password, phone } = req.body;
+    const { name, email, password, phone } = req.body || {};
 
     if (!name || !email || !password) {
       return res.status(400).json({
@@ -78,7 +78,7 @@ router.post('/register', async (req, res, next) => {
 // POST /api/v1/auth/login
 router.post('/login', async (req, res, next) => {
   try {
-    const { email, password } = req.body;
+    const { email, password } = req.body || {};
 
     if (!email || !password) {
       return res.status(400).json({
@@ -124,7 +124,7 @@ router.post('/login', async (req, res, next) => {
 // POST /api/v1/auth/forgot-password
 router.post('/forgot-password', async (req, res, next) => {
   try {
-    const { email } = req.body;
+    const { email } = req.body || {};
 
     if (!email || typeof email !== 'string') {
       return res.status(400).json({
@@ -170,7 +170,7 @@ router.post('/forgot-password', async (req, res, next) => {
 // POST /api/v1/auth/reset-password
 router.post('/reset-password', async (req, res, next) => {
   try {
-    const { email, otp, newPassword } = req.body;
+    const { email, otp, newPassword } = req.body || {};
 
     if (!email || !otp || !newPassword) {
       return res.status(400).json({

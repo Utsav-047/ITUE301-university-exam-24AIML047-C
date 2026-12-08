@@ -5,6 +5,9 @@ const connectDB = require('./config/db');
 const requestLogger = require('./middleware/requestLogger');
 const { notFoundHandler, errorHandler } = require('./middleware/errorHandler');
 
+// Register event listeners once at server startup
+require('./listeners/notificationListener');
+
 const authRoutes = require('./routes/authRoutes');
 const hubRoutes = require('./routes/hubRoutes');
 const parcelRoutes = require('./routes/parcelRoutes');

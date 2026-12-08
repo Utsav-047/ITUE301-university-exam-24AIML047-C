@@ -99,11 +99,13 @@ Our API uses distinct resource-oriented URIs (`/api/v1/hubs`, `/api/v1/parcels/m
 
 | Request # | `X-Cache: MISS` (ms) | `X-Cache: HIT` (ms) |
 |---|---|---|
-| 1 | *Pending* | *Pending* |
-| 2 | *Pending* | *Pending* |
-| 3 | *Pending* | *Pending* |
-| **Average** | *Pending* | *Pending* |
+| 1 | 23.20 | 3.01 |
+| 2 | 74.51 | 3.04 |
+| 3 | 19.00 | 2.39 |
+| **Average** | **38.90** | **2.81** |
+
+*Interpretation:* Cache hits are ~13.8x faster than cache misses because `node-cache` serves the serialized hub list directly from RAM, avoiding a round-trip query to MongoDB.
 
 ### Multi-Instance Scaling Analysis
 
-*Pending Task 5 implementation.*
+With 3 load-balanced backend instances, an in-process `node-cache` causes **cache inconsistency**: each instance holds its own isolated memory, so an agent's `PATCH /api/v1/hubs/:id` invalidates the cache on only the one instance that handled the request while the other two keep serving stale hub data until their 60s TTL expires. Similarly, an in-process `EventEmitter` couples background notification work to the HTTP server's lifecycle—if that instance crashes or restarts before the 2s job finishes, the event is lost, and workload cannot be balanced across dedicated workers. To preserve **stateless service design**, replace `node-cache` with a shared external cache such as **Redis** (centralized cache + instant cross-instance invalidation) and replace the in-process `EventEmitter` with a durable message broker/queue such as **Redis Streams / BullMQ** or **RabbitMQ** consumed by independent worker processes.

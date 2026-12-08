@@ -1,10 +1,13 @@
 const express = require('express');
 const Parcel = require('../models/Parcel');
+const Hub = require('../models/Hub');
 const authGuard = require('../middleware/authGuard');
 const authorize = require('../middleware/authorize');
 const validateParcel = require('../middleware/validateParcel');
 
 const router = express.Router();
+
+const FLOW = ['booked', 'in-transit', 'out-for-delivery', 'delivered'];
 
 function computeCharge(weightKg, serviceType) {
   const base = 50 + 20 * weightKg;
@@ -15,6 +18,23 @@ function computeCharge(weightKg, serviceType) {
 router.post('/', authGuard, authorize('customer'), validateParcel, async (req, res, next) => {
   try {
     const { originHubId, destinationCity, weightKg, serviceType = 'standard' } = req.body;
+
+    if (!originHubId) {
+      return res.status(400).json({
+        success: false,
+        message: 'originHubId is required.',
+      });
+    }
+
+    const hub = await Hub.findById(originHubId);
+    if (!hub || !hub.isOperational) {
+      return res.status(400).json({
+        success: false,
+        message: 'Origin hub does not exist or is not operational.',
+      });
+    }
+
+    // Server-side charge computation; ignores any charge sent by client
     const charge = computeCharge(weightKg, serviceType);
     const trackingId = `SP${Date.now()}${Math.floor(100 + Math.random() * 900)}`;
 
@@ -40,7 +60,10 @@ router.post('/', authGuard, authorize('customer'), validateParcel, async (req, r
 // GET /api/v1/parcels/my (Customer)
 router.get('/my', authGuard, authorize('customer'), async (req, res, next) => {
   try {
-    const parcels = await Parcel.find({ customerId: req.user.id }).sort({ createdAt: -1 });
+    const parcels = await Parcel.find({ customerId: req.user.id })
+      .sort({ createdAt: -1 })
+      .populate('originHubId', 'name city');
+
     return res.status(200).json({
       success: true,
       parcels,
@@ -68,6 +91,13 @@ router.patch('/:id/cancel', authGuard, async (req, res, next) => {
       });
     }
 
+    if (parcel.status !== 'booked') {
+      return res.status(400).json({
+        success: false,
+        message: `Cannot cancel parcel with status '${parcel.status}'. Only 'booked' parcels can be cancelled.`,
+      });
+    }
+
     parcel.status = 'cancelled';
     await parcel.save();
 
@@ -89,6 +119,16 @@ router.patch('/:id/status', authGuard, authorize('agent'), async (req, res, next
       return res.status(404).json({
         success: false,
         message: 'Parcel not found.',
+      });
+    }
+
+    const currentIndex = FLOW.indexOf(parcel.status);
+    const nextIndex = FLOW.indexOf(status);
+
+    if (currentIndex === -1 || nextIndex !== currentIndex + 1) {
+      return res.status(400).json({
+        success: false,
+        message: `Invalid status transition from '${parcel.status}' to '${status}'.`,
       });
     }
 

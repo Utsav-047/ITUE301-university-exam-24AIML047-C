@@ -97,6 +97,8 @@ export default function LoginPage() {
 
       if (user?.role === 'agent') {
         navigate('/agent');
+      } else if (user?.role === 'admin') {
+        navigate('/admin');
       } else {
         navigate('/my-parcels');
       }

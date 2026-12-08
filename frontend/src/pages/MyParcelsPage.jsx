@@ -19,6 +19,8 @@ export default function MyParcelsPage() {
   const [error, setError] = useState('');
   const [statusFilter, setStatusFilter] = useState('All');
   const [searchQuery, setSearchQuery] = useState('');
+  const [parcelToCancel, setParcelToCancel] = useState(null);
+  const [cancelling, setCancelling] = useState(false);
 
   const { token, customer, logout } = useAuth();
   const navigate = useNavigate();
@@ -45,12 +47,21 @@ export default function MyParcelsPage() {
     fetchParcels();
   }, [fetchParcels]);
 
-  const handleCancel = async (trackingId) => {
+  // Triggered by ParcelCard's onCancel(trackingId) -> opens confirmation modal
+  const handleRequestCancel = (trackingId) => {
     const target = parcels.find((p) => p.trackingId === trackingId);
-    if (!target) return;
+    if (target) {
+      setParcelToCancel(target);
+    }
+  };
+
+  const handleConfirmCancel = async () => {
+    if (!parcelToCancel) return;
+    setCancelling(true);
+    setError('');
 
     try {
-      const data = await apiRequest(`/parcels/${target._id}/cancel`, {
+      const data = await apiRequest(`/parcels/${parcelToCancel._id}/cancel`, {
         method: 'PATCH',
         token,
       });
@@ -58,6 +69,7 @@ export default function MyParcelsPage() {
       setParcels((prev) =>
         prev.map((p) => (p._id === updated._id ? updated : p))
       );
+      setParcelToCancel(null);
     } catch (err) {
       if (err.status === 401) {
         logout();
@@ -65,6 +77,9 @@ export default function MyParcelsPage() {
         return;
       }
       setError(err.message || 'Failed to cancel parcel.');
+      setParcelToCancel(null);
+    } finally {
+      setCancelling(false);
     }
   };
 
@@ -193,9 +208,41 @@ export default function MyParcelsPage() {
               serviceType={parcel.serviceType}
               status={parcel.status}
               charge={parcel.charge}
-              onCancel={handleCancel}
+              onCancel={handleRequestCancel}
             />
           ))}
+        </div>
+      )}
+
+      {parcelToCancel && (
+        <div className="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="cancelModalTitle">
+          <div className="modal-card">
+            <h2 id="cancelModalTitle">Confirm Parcel Cancellation</h2>
+            <p>
+              Are you sure you want to cancel parcel{' '}
+              <strong>{parcelToCancel.trackingId}</strong> to{' '}
+              <strong>{parcelToCancel.destinationCity}</strong> (₹{parcelToCancel.charge})?
+              This action cannot be undone.
+            </p>
+            <div className="modal-actions">
+              <button
+                type="button"
+                className="btn btn-outline"
+                disabled={cancelling}
+                onClick={() => setParcelToCancel(null)}
+              >
+                Keep Parcel
+              </button>
+              <button
+                type="button"
+                className="btn btn-danger"
+                disabled={cancelling}
+                onClick={handleConfirmCancel}
+              >
+                {cancelling ? 'Cancelling...' : 'Yes, Cancel Parcel'}
+              </button>
+            </div>
+          </div>
         </div>
       )}
     </div>

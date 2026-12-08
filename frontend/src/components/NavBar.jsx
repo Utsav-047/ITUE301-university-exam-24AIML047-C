@@ -27,7 +27,7 @@ export default function NavBar() {
           </Link>
         ) : (
           <>
-            {role !== 'agent' && (
+            {role === 'customer' && (
               <>
                 <Link to="/book" className={linkClass('/book')}>
                   Book Parcel
@@ -40,6 +40,11 @@ export default function NavBar() {
             {role === 'agent' && (
               <Link to="/agent" className={linkClass('/agent')}>
                 Agent Dashboard
+              </Link>
+            )}
+            {role === 'admin' && (
+              <Link to="/admin" className={linkClass('/admin')}>
+                Admin Control
               </Link>
             )}
             <span className="navbar-user">

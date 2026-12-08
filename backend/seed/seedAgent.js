@@ -3,50 +3,51 @@ const mongoose = require('mongoose');
 const bcrypt = require('bcryptjs');
 const Customer = require('../models/Customer');
 
-async function seedAgent() {
+async function seedUsers() {
   const uri = process.env.MONGO_URI;
   await mongoose.connect(uri);
 
   // Remove old placeholder agent if present
   await Customer.deleteOne({ email: 'agent@swiftparcel.in' });
 
-  const agentEmail = 'utsavpatel788190@gmail.com';
-  const hashedAgentPassword = await bcrypt.hash('Utsav123', 10);
-
-  const agent = await Customer.findOneAndUpdate(
-    { email: agentEmail },
+  const accounts = [
     {
       name: 'Utsav Patel (Agent)',
-      email: agentEmail,
-      password: hashedAgentPassword,
+      email: 'utsavpatel788190@gmail.com',
+      password: 'Utsav123',
       phone: '9876500001',
       role: 'agent',
     },
-    { upsert: true, returnDocument: 'after', setDefaultsOnInsert: true }
-  );
-
-  // Also ensure a clean demo customer account exists for customer testing
-  const customerEmail = 'customer@swiftparcel.in';
-  const hashedCustomerPassword = await bcrypt.hash('Utsav123', 10);
-
-  const customer = await Customer.findOneAndUpdate(
-    { email: customerEmail },
     {
       name: 'Demo Customer',
-      email: customerEmail,
-      password: hashedCustomerPassword,
+      email: 'customer@swiftparcel.in',
+      password: 'Utsav123',
       phone: '9876543210',
       role: 'customer',
     },
-    { upsert: true, returnDocument: 'after', setDefaultsOnInsert: true }
-  );
+    {
+      name: 'SwiftParcel Admin',
+      email: 'admin@swiftparcel.in',
+      password: 'Utsav123',
+      phone: '9876500000',
+      role: 'admin',
+    },
+  ];
 
-  console.log(`Agent ready: ${agent.email} (role: ${agent.role})`);
-  console.log(`Customer ready: ${customer.email} (role: ${customer.role})`);
+  for (const acc of accounts) {
+    const hashedPassword = await bcrypt.hash(acc.password, 10);
+    const saved = await Customer.findOneAndUpdate(
+      { email: acc.email },
+      { ...acc, password: hashedPassword },
+      { upsert: true, returnDocument: 'after', setDefaultsOnInsert: true }
+    );
+    console.log(`${saved.role.toUpperCase()} ready: ${saved.email}`);
+  }
+
   await mongoose.disconnect();
 }
 
-seedAgent().catch((err) => {
+seedUsers().catch((err) => {
   console.error('Seed error:', err.message);
   process.exit(1);
 });
